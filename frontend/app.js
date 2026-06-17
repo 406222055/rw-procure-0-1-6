@@ -431,7 +431,7 @@ function renderNotifications() {
         <div class="notif-msg">${n.message}</div>
         <div class="notif-meta">
           <span>${n.delegateFor ? `代 ${n.delegateFor}` : ""} ${n.recipientRole ? `→ ${n.recipientRole}` : ""} ${n.recipient ? `→ ${n.recipient}` : ""}</span>
-          ${n.isRead ? "" : `<button class="secondary small mark-read-btn" data-notif-id="${n.id}">标为已读</button>`}
+          <button class="secondary small toggle-read-btn" data-notif-id="${n.id}">${n.isRead ? "标为未读" : "标为已读"}</button>
         </div>
       </div>
     `
@@ -576,11 +576,20 @@ els.notifTypeFilter.addEventListener("change", (event) => {
 els.markAllReadBtn.addEventListener("click", async () => {
   try {
     const recipient = state.currentUser || "";
+    const recipientRole = state.currentRole || "";
     await api("/api/notifications/read-all", {
       method: "POST",
-      body: JSON.stringify({ recipient })
+      body: JSON.stringify({ recipient, recipientRole })
     });
-    await load();
+    state.data.notifications.forEach((n) => {
+      const matchRecipient = recipient && n.recipient === recipient;
+      const matchRole = recipientRole && n.recipientRole === recipientRole;
+      const matchDelegate = recipient && n.delegateFor === recipient;
+      if (matchRecipient || matchRole || matchDelegate) {
+        n.isRead = true;
+      }
+    });
+    renderNotifications();
     toast("已全部标为已读");
   } catch (error) {
     toast(error.message);
@@ -588,12 +597,17 @@ els.markAllReadBtn.addEventListener("click", async () => {
 });
 
 els.notifList.addEventListener("click", async (event) => {
-  const markBtn = event.target.closest(".mark-read-btn");
-  if (markBtn) {
+  const toggleBtn = event.target.closest(".toggle-read-btn");
+  if (toggleBtn) {
     event.stopPropagation();
+    const notifId = toggleBtn.dataset.notifId;
     try {
-      await api(`/api/notifications/${markBtn.dataset.notifId}/read`, { method: "POST" });
-      await load();
+      const updated = await api(`/api/notifications/${notifId}/toggle-read`, { method: "POST" });
+      const localNotif = state.data.notifications.find((n) => n.id === notifId);
+      if (localNotif) {
+        localNotif.isRead = updated.isRead;
+      }
+      renderNotifications();
     } catch (error) {
       toast(error.message);
     }
@@ -604,27 +618,37 @@ els.notifList.addEventListener("click", async (event) => {
   const notifId = notifItem.dataset.notifId;
   const targetType = notifItem.dataset.targetType;
   const targetId = notifItem.dataset.targetId;
-  try {
-    await api(`/api/notifications/${notifId}/read`, { method: "POST" });
-  } catch (_) {}
+  let requestId = null;
   if (targetType === "request") {
-    state.selectedRequestId = targetId;
-    state.notifDropdownOpen = false;
-    els.notifDropdown.classList.remove("open");
-    render();
-    els.requestDetail.scrollIntoView({ behavior: "smooth", block: "start" });
+    requestId = targetId;
   } else if (targetType === "order") {
-    const orderId = targetId;
-    const request = state.data.requests.find((r) => r.orderId === orderId);
+    const request = state.data.requests.find((r) => r.orderId === targetId);
     if (request) {
-      state.selectedRequestId = request.id;
+      requestId = request.id;
     }
-    state.notifDropdownOpen = false;
-    els.notifDropdown.classList.remove("open");
+  }
+  try {
+    const updated = await api(`/api/notifications/${notifId}/read`, { method: "POST" });
+    const localNotif = state.data.notifications.find((n) => n.id === notifId);
+    if (localNotif) {
+      localNotif.isRead = true;
+    }
+  } catch (_) {}
+  state.notifDropdownOpen = false;
+  els.notifDropdown.classList.remove("open");
+  if (requestId) {
+    state.selectedRequestId = requestId;
     render();
-    els.orderList.scrollIntoView({ behavior: "smooth", block: "start" });
+    renderNotifications();
+    setTimeout(() => {
+      const requestCard = els.requestList.querySelector(`[data-request-id="${requestId}"]`);
+      if (requestCard) {
+        requestCard.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+      els.requestDetail.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 100);
   } else {
-    await load();
+    renderNotifications();
   }
 });
 

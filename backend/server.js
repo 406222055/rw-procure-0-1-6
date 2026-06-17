@@ -26,6 +26,14 @@ const MIME_TYPES = {
   ".json": "application/json; charset=utf-8"
 };
 
+process.on("uncaughtException", (error) => {
+  console.error("Uncaught Exception:", error);
+});
+
+process.on("unhandledRejection", (reason, promise) => {
+  console.error("Unhandled Rejection at:", promise, "reason:", reason);
+});
+
 function readStore() {
   return JSON.parse(fs.readFileSync(DATA_FILE, "utf8"));
 }
@@ -334,21 +342,6 @@ async function handleApi(req, res, pathname) {
     return;
   }
 
-  if (req.method === "GET" && pathname.startsWith("/api/notifications")) {
-    const parsedUrl = new URL(req.url, `http://${req.headers.host}`);
-    const recipient = parsedUrl.searchParams.get("recipient") || "";
-    const type = parsedUrl.searchParams.get("type") || "";
-    let list = store.notifications;
-    if (recipient) {
-      list = list.filter((n) => n.recipient === recipient);
-    }
-    if (type) {
-      list = list.filter((n) => n.type === type);
-    }
-    sendJson(res, 200, list);
-    return;
-  }
-
   const notifReadMatch = pathname.match(/^\/api\/notifications\/([^/]+)\/read$/);
   if (req.method === "POST" && notifReadMatch) {
     const notif = store.notifications.find((n) => n.id === notifReadMatch[1]);
@@ -362,30 +355,90 @@ async function handleApi(req, res, pathname) {
     return;
   }
 
+  const notifUnreadMatch = pathname.match(/^\/api\/notifications\/([^/]+)\/unread$/);
+  if (req.method === "POST" && notifUnreadMatch) {
+    const notif = store.notifications.find((n) => n.id === notifUnreadMatch[1]);
+    if (!notif) {
+      sendError(res, 404, "通知不存在");
+      return;
+    }
+    notif.isRead = false;
+    writeStore(store);
+    sendJson(res, 200, notif);
+    return;
+  }
+
+  const notifToggleMatch = pathname.match(/^\/api\/notifications\/([^/]+)\/toggle-read$/);
+  if (req.method === "POST" && notifToggleMatch) {
+    const notif = store.notifications.find((n) => n.id === notifToggleMatch[1]);
+    if (!notif) {
+      sendError(res, 404, "通知不存在");
+      return;
+    }
+    notif.isRead = !notif.isRead;
+    writeStore(store);
+    sendJson(res, 200, notif);
+    return;
+  }
+
   if (req.method === "POST" && pathname === "/api/notifications/read-all") {
     const payload = await readBody(req);
     const recipient = payload.recipient || "";
-    if (!recipient) {
-      sendError(res, 400, "缺少 recipient");
+    const recipientRole = payload.recipientRole || "";
+    if (!recipient && !recipientRole) {
+      sendError(res, 400, "缺少 recipient 或 recipientRole");
       return;
     }
+    let updated = 0;
     store.notifications.forEach((n) => {
-      if (n.recipient === recipient) {
-        n.isRead = true;
+      const matchRecipient = recipient && n.recipient === recipient;
+      const matchRole = recipientRole && n.recipientRole === recipientRole;
+      const matchDelegate = recipient && n.delegateFor === recipient;
+      if (matchRecipient || matchRole || matchDelegate) {
+        if (!n.isRead) {
+          n.isRead = true;
+          updated++;
+        }
       }
     });
     writeStore(store);
-    sendJson(res, 200, { ok: true });
+    sendJson(res, 200, { ok: true, updated });
     return;
   }
 
   if (req.method === "GET" && pathname === "/api/notifications/unread-count") {
     const parsedUrl = new URL(req.url, `http://${req.headers.host}`);
     const recipient = parsedUrl.searchParams.get("recipient") || "";
-    const count = recipient
-      ? store.notifications.filter((n) => n.recipient === recipient && !n.isRead).length
-      : 0;
+    const recipientRole = parsedUrl.searchParams.get("recipientRole") || "";
+    const count = store.notifications.filter((n) => {
+      if (n.isRead) return false;
+      const matchRecipient = recipient && n.recipient === recipient;
+      const matchRole = recipientRole && n.recipientRole === recipientRole;
+      const matchDelegate = recipient && n.delegateFor === recipient;
+      return matchRecipient || matchRole || matchDelegate;
+    }).length;
     sendJson(res, 200, { count });
+    return;
+  }
+
+  if (req.method === "GET" && pathname === "/api/notifications") {
+    const parsedUrl = new URL(req.url, `http://${req.headers.host}`);
+    const recipient = parsedUrl.searchParams.get("recipient") || "";
+    const recipientRole = parsedUrl.searchParams.get("recipientRole") || "";
+    const type = parsedUrl.searchParams.get("type") || "";
+    let list = store.notifications;
+    if (recipient || recipientRole) {
+      list = list.filter((n) => {
+        const matchRecipient = recipient && n.recipient === recipient;
+        const matchRole = recipientRole && n.recipientRole === recipientRole;
+        const matchDelegate = recipient && n.delegateFor === recipient;
+        return matchRecipient || matchRole || matchDelegate;
+      });
+    }
+    if (type) {
+      list = list.filter((n) => n.type === type);
+    }
+    sendJson(res, 200, list);
     return;
   }
 

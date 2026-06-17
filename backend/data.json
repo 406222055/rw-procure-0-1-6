@@ -141,10 +141,10 @@
     {
       "id": "apr-004",
       "requestId": "req-002",
-      "role": "?????",
-      "approver": "??",
+      "role": "部门负责人",
+      "approver": "罗宁",
       "decision": "approved",
-      "note": "??",
+      "note": "同意",
       "createdAt": "2026-06-17T05:36:12.457Z"
     }
   ],
@@ -168,18 +168,29 @@
       "id": "rec-001",
       "orderId": "po-001",
       "quantity": 1,
-      "inspector": "????",
-      "note": "????",
+      "inspector": "仓库管理员",
+      "note": "数量正确",
       "createdAt": "2026-06-17T04:44:39.092Z"
     }
   ],
-  "exceptions": [],
+  "exceptions": [
+    {
+      "id": "exp-001",
+      "orderId": "po-001",
+      "type": "破损",
+      "quantity": 3,
+      "responsible": "启明软件服务商",
+      "description": "8件扫码枪到货，验收发现3件外壳破损无法使用",
+      "status": "open",
+      "createdAt": "2026-06-17T05:00:00.000Z"
+    }
+  ],
   "events": [
     {
       "id": "evt-005",
       "targetType": "request",
       "targetId": "req-002",
-      "message": "????? 通过 PR-20260617-002",
+      "message": "部门负责人 通过 PR-20260617-002",
       "createdAt": "2026-06-17T05:36:12.457Z"
     },
     {
@@ -213,15 +224,39 @@
   ],
   "notifications": [
     {
+      "id": "ntf-005",
+      "type": "exception_register",
+      "title": "异常登记通知",
+      "message": "PO-20260617-001（门店盘点扫码枪）登记异常：破损 3 件",
+      "recipient": "陈璐",
+      "recipientRole": "采购员",
+      "targetType": "order",
+      "targetId": "po-001",
+      "isRead": false,
+      "createdAt": "2026-06-17T05:05:00.000Z"
+    },
+    {
+      "id": "ntf-004",
+      "type": "partial_receive",
+      "title": "收货登记通知",
+      "message": "PO-20260617-001（门店盘点扫码枪）已部分收货 1 件",
+      "recipient": "",
+      "recipientRole": "仓库负责人",
+      "targetType": "order",
+      "targetId": "po-001",
+      "isRead": false,
+      "createdAt": "2026-06-17T04:45:00.000Z"
+    },
+    {
       "id": "ntf-003",
       "type": "approval_result",
       "title": "审批结果通知",
-      "message": "您的采购申请 PR-20260617-002（冷链周转箱）已被 ????? 通过",
+      "message": "您的采购申请 PR-20260617-002（冷链周转箱）已被 部门负责人 通过",
       "recipient": "宋杰",
       "recipientRole": "申请人",
       "targetType": "request",
       "targetId": "req-002",
-      "isRead": false,
+      "isRead": true,
       "createdAt": "2026-06-17T05:36:12.457Z"
     },
     {
@@ -252,9 +287,9 @@
   "delegates": [
     {
       "id": "dlg-001",
-      "principal": "??",
-      "principalRole": "?????",
-      "agent": "??",
+      "principal": "罗宁",
+      "principalRole": "部门负责人",
+      "agent": "张三",
       "startDate": "2026-06-01",
       "endDate": "2026-06-30",
       "createdAt": "2026-06-17T05:35:55.228Z"
@@ -266,9 +301,9 @@
     "approval": 4,
     "order": 1,
     "receipt": 1,
-    "exception": 0,
+    "exception": 1,
     "event": 5,
-    "notification": 3,
+    "notification": 5,
     "delegate": 1
   }
 }

@@ -1,7 +1,11 @@
 const state = {
   data: null,
   selectedRequestId: null,
-  statusFilter: "all"
+  statusFilter: "all",
+  currentUser: localStorage.getItem("procureCurrentUser") || "",
+  currentRole: localStorage.getItem("procureCurrentRole") || "",
+  notifTypeFilter: "",
+  notifDropdownOpen: false
 };
 
 const els = {
@@ -15,7 +19,18 @@ const els = {
   requestForm: document.querySelector("#requestForm"),
   departmentSelect: document.querySelector("#departmentSelect"),
   refreshBtn: document.querySelector("#refreshBtn"),
-  toast: document.querySelector("#toast")
+  toast: document.querySelector("#toast"),
+  notifBellBtn: document.querySelector("#notifBellBtn"),
+  notifBadge: document.querySelector("#notifBadge"),
+  notifDropdown: document.querySelector("#notifDropdown"),
+  notifList: document.querySelector("#notifList"),
+  notifTypeFilter: document.querySelector("#notifTypeFilter"),
+  markAllReadBtn: document.querySelector("#markAllReadBtn"),
+  delegateForm: document.querySelector("#delegateForm"),
+  delegateList: document.querySelector("#delegateList"),
+  currentUserForm: document.querySelector("#currentUserForm"),
+  currentUserInput: document.querySelector("#currentUserInput"),
+  currentRoleSelect: document.querySelector("#currentRoleSelect")
 };
 
 const statusClass = {
@@ -27,6 +42,13 @@ const statusClass = {
   received: "",
   exception: "danger",
   rejected: "danger"
+};
+
+const notifTypeLabels = {
+  approval_submit: "待审批",
+  approval_result: "审批结果",
+  partial_receive: "收货登记",
+  exception_register: "异常登记"
 };
 
 function money(value) {
@@ -88,6 +110,9 @@ function render() {
   renderDetail();
   renderOrders();
   renderEvents();
+  renderNotifications();
+  renderDelegates();
+  renderCurrentUserForm();
 }
 
 function renderStatusFilter() {
@@ -357,6 +382,97 @@ function renderEvents() {
     .join("");
 }
 
+function getVisibleNotifications() {
+  if (!state.data || !state.data.notifications) return [];
+  let list = state.data.notifications;
+  if (state.currentUser) {
+    list = list.filter((n) => {
+      if (n.recipient === state.currentUser) return true;
+      if (n.recipientRole === state.currentRole || !state.currentRole) {
+        if (!n.recipient && n.recipientRole) return true;
+        if (n.recipient === state.currentUser) return true;
+      }
+      if (state.currentRole && n.recipientRole === state.currentRole && !n.recipient) return true;
+      return false;
+    });
+  } else if (state.currentRole) {
+    list = list.filter((n) => n.recipientRole === state.currentRole);
+  }
+  if (state.notifTypeFilter) {
+    list = list.filter((n) => n.type === state.notifTypeFilter);
+  }
+  return list;
+}
+
+function getUnreadCount() {
+  return getVisibleNotifications().filter((n) => !n.isRead).length;
+}
+
+function renderNotifications() {
+  if (!state.data) return;
+  const unread = getUnreadCount();
+  els.notifBadge.textContent = unread > 0 ? (unread > 99 ? "99+" : unread) : "";
+  els.notifBadge.style.display = unread > 0 ? "" : "none";
+
+  const list = getVisibleNotifications();
+  if (!list.length) {
+    els.notifList.innerHTML = `<div class="empty">暂无通知</div>`;
+    return;
+  }
+  els.notifList.innerHTML = list
+    .map(
+      (n) => `
+      <div class="notif-item${n.isRead ? " read" : ""}" data-notif-id="${n.id}" data-target-type="${n.targetType}" data-target-id="${n.targetId}">
+        <div class="notif-item-head">
+          <span class="badge ${n.type === "exception_register" ? "danger" : n.type === "approval_submit" ? "warning" : n.type === "approval_result" ? "blue" : ""}">${notifTypeLabels[n.type] || n.type}</span>
+          <span class="notif-time">${dateText(n.createdAt)}</span>
+        </div>
+        <div class="notif-title">${n.title}</div>
+        <div class="notif-msg">${n.message}</div>
+        <div class="notif-meta">
+          <span>${n.delegateFor ? `代 ${n.delegateFor}` : ""} ${n.recipientRole ? `→ ${n.recipientRole}` : ""} ${n.recipient ? `→ ${n.recipient}` : ""}</span>
+          ${n.isRead ? "" : `<button class="secondary small mark-read-btn" data-notif-id="${n.id}">标为已读</button>`}
+        </div>
+      </div>
+    `
+    )
+    .join("");
+}
+
+function renderDelegates() {
+  if (!state.data || !state.data.delegates) return;
+  const delegates = state.data.delegates;
+  if (!delegates.length) {
+    els.delegateList.innerHTML = `<div class="empty">暂无代理设置</div>`;
+    return;
+  }
+  els.delegateList.innerHTML = delegates
+    .map(
+      (d) => `
+      <div class="delegate-item">
+        <div class="delegate-info">
+          <strong>${d.principal}</strong>
+          <span class="badge blue">${d.principalRole}</span>
+          <span>→</span>
+          <strong>${d.agent}</strong>
+          <span class="muted">${d.startDate} ~ ${d.endDate}</span>
+        </div>
+        <button class="secondary small" data-action="deleteDelegate" data-delegate-id="${d.id}">删除</button>
+      </div>
+    `
+    )
+    .join("");
+}
+
+function renderCurrentUserForm() {
+  if (state.currentUser) {
+    els.currentUserInput.value = state.currentUser;
+  }
+  if (state.currentRole) {
+    els.currentRoleSelect.value = state.currentRole;
+  }
+}
+
 function formPayload(form) {
   const formData = new FormData(form);
   return Object.fromEntries(formData.entries());
@@ -437,6 +553,115 @@ els.orderList.addEventListener("submit", async (event) => {
   } catch (error) {
     toast(error.message);
   }
+});
+
+els.notifBellBtn.addEventListener("click", (event) => {
+  event.stopPropagation();
+  state.notifDropdownOpen = !state.notifDropdownOpen;
+  els.notifDropdown.classList.toggle("open", state.notifDropdownOpen);
+});
+
+document.addEventListener("click", (event) => {
+  if (state.notifDropdownOpen && !els.notifDropdown.contains(event.target) && event.target !== els.notifBellBtn) {
+    state.notifDropdownOpen = false;
+    els.notifDropdown.classList.remove("open");
+  }
+});
+
+els.notifTypeFilter.addEventListener("change", (event) => {
+  state.notifTypeFilter = event.target.value;
+  renderNotifications();
+});
+
+els.markAllReadBtn.addEventListener("click", async () => {
+  try {
+    const recipient = state.currentUser || "";
+    await api("/api/notifications/read-all", {
+      method: "POST",
+      body: JSON.stringify({ recipient })
+    });
+    await load();
+    toast("已全部标为已读");
+  } catch (error) {
+    toast(error.message);
+  }
+});
+
+els.notifList.addEventListener("click", async (event) => {
+  const markBtn = event.target.closest(".mark-read-btn");
+  if (markBtn) {
+    event.stopPropagation();
+    try {
+      await api(`/api/notifications/${markBtn.dataset.notifId}/read`, { method: "POST" });
+      await load();
+    } catch (error) {
+      toast(error.message);
+    }
+    return;
+  }
+  const notifItem = event.target.closest(".notif-item");
+  if (!notifItem) return;
+  const notifId = notifItem.dataset.notifId;
+  const targetType = notifItem.dataset.targetType;
+  const targetId = notifItem.dataset.targetId;
+  try {
+    await api(`/api/notifications/${notifId}/read`, { method: "POST" });
+  } catch (_) {}
+  if (targetType === "request") {
+    state.selectedRequestId = targetId;
+    state.notifDropdownOpen = false;
+    els.notifDropdown.classList.remove("open");
+    render();
+    els.requestDetail.scrollIntoView({ behavior: "smooth", block: "start" });
+  } else if (targetType === "order") {
+    const orderId = targetId;
+    const request = state.data.requests.find((r) => r.orderId === orderId);
+    if (request) {
+      state.selectedRequestId = request.id;
+    }
+    state.notifDropdownOpen = false;
+    els.notifDropdown.classList.remove("open");
+    render();
+    els.orderList.scrollIntoView({ behavior: "smooth", block: "start" });
+  } else {
+    await load();
+  }
+});
+
+els.delegateForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  try {
+    const payload = formPayload(event.currentTarget);
+    await api("/api/delegates", { method: "POST", body: JSON.stringify(payload) });
+    event.currentTarget.reset();
+    await load();
+    toast("代理设置已添加");
+  } catch (error) {
+    toast(error.message);
+  }
+});
+
+els.delegateList.addEventListener("click", async (event) => {
+  const btn = event.target.closest("[data-action='deleteDelegate']");
+  if (!btn) return;
+  try {
+    await api(`/api/delegates/${btn.dataset.delegateId}`, { method: "DELETE" });
+    await load();
+    toast("代理设置已删除");
+  } catch (error) {
+    toast(error.message);
+  }
+});
+
+els.currentUserForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const payload = formPayload(event.currentTarget);
+  state.currentUser = payload.currentUser || "";
+  state.currentRole = payload.currentRole || "";
+  localStorage.setItem("procureCurrentUser", state.currentUser);
+  localStorage.setItem("procureCurrentRole", state.currentRole);
+  renderNotifications();
+  toast(`已切换用户：${state.currentUser || "未设置"}${state.currentRole ? `（${state.currentRole}）` : ""}`);
 });
 
 load().catch((error) => toast(error.message));

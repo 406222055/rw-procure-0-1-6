@@ -12,7 +12,28 @@
         <p class="eyebrow">Procurement Workspace</p>
         <h1>采购协同台</h1>
       </div>
-      <button class="icon-btn" id="refreshBtn" title="刷新数据" aria-label="刷新数据">⟳</button>
+      <div class="topbar-actions">
+        <div class="notif-bell-wrap">
+          <button class="icon-btn" id="notifBellBtn" title="消息通知" aria-label="消息通知">🔔<span class="notif-badge" id="notifBadge"></span></button>
+          <div class="notif-dropdown" id="notifDropdown">
+            <div class="notif-dropdown-head">
+              <h3>消息通知</h3>
+              <div class="notif-dropdown-actions">
+                <select id="notifTypeFilter" aria-label="按类型筛选">
+                  <option value="">全部类型</option>
+                  <option value="approval_submit">待审批</option>
+                  <option value="approval_result">审批结果</option>
+                  <option value="partial_receive">收货登记</option>
+                  <option value="exception_register">异常登记</option>
+                </select>
+                <button class="secondary small" id="markAllReadBtn">全部已读</button>
+              </div>
+            </div>
+            <div class="notif-list" id="notifList"></div>
+          </div>
+        </div>
+        <button class="icon-btn" id="refreshBtn" title="刷新数据" aria-label="刷新数据">⟳</button>
+      </div>
     </header>
 
     <main>
@@ -87,6 +108,71 @@
             <h2>操作记录</h2>
           </div>
           <div id="eventList" class="event-list"></div>
+        </section>
+      </section>
+
+      <section class="bottom-grid">
+        <section class="panel">
+          <div class="panel-head">
+            <h2>审批代理设置</h2>
+          </div>
+          <div class="delegate-body">
+            <form class="inline-form" id="delegateForm">
+              <label>
+                <span>被代理人</span>
+                <input name="principal" required placeholder="审批人姓名" />
+              </label>
+              <label>
+                <span>被代理人角色</span>
+                <select name="principalRole" required>
+                  <option value="部门负责人">部门负责人</option>
+                  <option value="财务审核">财务审核</option>
+                  <option value="仓库负责人">仓库负责人</option>
+                </select>
+              </label>
+              <label>
+                <span>代理人</span>
+                <input name="agent" required placeholder="代理审批人姓名" />
+              </label>
+              <label>
+                <span>生效日期</span>
+                <input name="startDate" type="date" required />
+              </label>
+              <label>
+                <span>截止日期</span>
+                <input name="endDate" type="date" required />
+              </label>
+              <button class="full" type="submit">添加代理</button>
+            </form>
+            <div id="delegateList" class="delegate-list"></div>
+          </div>
+        </section>
+        <section class="panel">
+          <div class="panel-head">
+            <h2>当前用户</h2>
+          </div>
+          <div class="current-user-body">
+            <p class="muted">设置当前用户以查看对应的消息通知</p>
+            <form class="inline-form" id="currentUserForm">
+              <label>
+                <span>姓名</span>
+                <input name="currentUser" id="currentUserInput" required placeholder="输入您的姓名" />
+              </label>
+              <label>
+                <span>角色</span>
+                <select name="currentRole" id="currentRoleSelect">
+                  <option value="">全部角色</option>
+                  <option value="部门负责人">部门负责人</option>
+                  <option value="财务审核">财务审核</option>
+                  <option value="仓库负责人">仓库负责人</option>
+                  <option value="申请人">申请人</option>
+                  <option value="采购员">采购员</option>
+                  <option value="代理">代理</option>
+                </select>
+              </label>
+              <button class="full" type="submit">确认身份</button>
+            </form>
+          </div>
         </section>
       </section>
     </main>

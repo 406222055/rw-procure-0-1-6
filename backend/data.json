@@ -67,7 +67,7 @@
       "selectedQuoteId": "quo-003",
       "orderId": null,
       "createdAt": "2026-06-17T08:30:00.000Z",
-      "updatedAt": "2026-06-17T11:20:00.000Z"
+      "updatedAt": "2026-06-17T05:35:39.693Z"
     },
     {
       "id": "req-003",
@@ -139,13 +139,13 @@
       "createdAt": "2026-06-17T10:32:00.000Z"
     },
     {
-      "id": "apr-003",
+      "id": "apr-004",
       "requestId": "req-002",
-      "role": "部门负责人",
-      "approver": "罗宁",
+      "role": "?????",
+      "approver": "??",
       "decision": "approved",
-      "note": "同意补充配送耗材。",
-      "createdAt": "2026-06-17T11:20:00.000Z"
+      "note": "??",
+      "createdAt": "2026-06-17T05:36:12.457Z"
     }
   ],
   "orders": [
@@ -176,6 +176,20 @@
   "exceptions": [],
   "events": [
     {
+      "id": "evt-005",
+      "targetType": "request",
+      "targetId": "req-002",
+      "message": "????? 通过 PR-20260617-002",
+      "createdAt": "2026-06-17T05:36:12.457Z"
+    },
+    {
+      "id": "evt-004",
+      "targetType": "request",
+      "targetId": "req-002",
+      "message": "PR-20260617-002 选定 青禾低温仓储服务 报价，进入审批",
+      "createdAt": "2026-06-17T05:35:39.693Z"
+    },
+    {
       "id": "evt-003",
       "targetType": "order",
       "targetId": "po-001",
@@ -197,13 +211,64 @@
       "createdAt": "2026-06-17T10:35:00.000Z"
     }
   ],
+  "notifications": [
+    {
+      "id": "ntf-003",
+      "type": "approval_result",
+      "title": "审批结果通知",
+      "message": "您的采购申请 PR-20260617-002（冷链周转箱）已被 ????? 通过",
+      "recipient": "宋杰",
+      "recipientRole": "申请人",
+      "targetType": "request",
+      "targetId": "req-002",
+      "isRead": false,
+      "createdAt": "2026-06-17T05:36:12.457Z"
+    },
+    {
+      "id": "ntf-002",
+      "type": "approval_submit",
+      "title": "待审批通知",
+      "message": "宋杰 提交的采购申请 PR-20260617-002（冷链周转箱）需要您审批",
+      "recipient": "",
+      "recipientRole": "财务审核",
+      "targetType": "request",
+      "targetId": "req-002",
+      "isRead": false,
+      "createdAt": "2026-06-17T05:35:39.693Z"
+    },
+    {
+      "id": "ntf-001",
+      "type": "approval_submit",
+      "title": "待审批通知",
+      "message": "宋杰 提交的采购申请 PR-20260617-002（冷链周转箱）需要您审批",
+      "recipient": "",
+      "recipientRole": "部门负责人",
+      "targetType": "request",
+      "targetId": "req-002",
+      "isRead": true,
+      "createdAt": "2026-06-17T05:35:39.693Z"
+    }
+  ],
+  "delegates": [
+    {
+      "id": "dlg-001",
+      "principal": "??",
+      "principalRole": "?????",
+      "agent": "??",
+      "startDate": "2026-06-01",
+      "endDate": "2026-06-30",
+      "createdAt": "2026-06-17T05:35:55.228Z"
+    }
+  ],
   "counters": {
     "request": 3,
     "quote": 3,
-    "approval": 3,
+    "approval": 4,
     "order": 1,
     "receipt": 1,
     "exception": 0,
-    "event": 3
+    "event": 5,
+    "notification": 3,
+    "delegate": 1
   }
 }

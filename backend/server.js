@@ -181,9 +181,54 @@ function bootstrap(store) {
     requests: store.requests.map((request) => decorateRequest(store, request)),
     orders: store.orders.map((order) => decorateOrder(store, order)),
     events: store.events,
+    notifications: store.notifications,
+    delegates: store.delegates,
     stats: buildStats(store),
     statusLabels: STATUS_LABELS
   };
+}
+
+function findActiveDelegates(store, principal, role) {
+  const today = new Date().toISOString().slice(0, 10);
+  return store.delegates.filter((d) => d.principal === principal && d.principalRole === role && d.startDate <= today && d.endDate >= today);
+}
+
+function createNotification(store, type, title, message, recipient, recipientRole, targetType, targetId) {
+  const notification = {
+    id: nextId(store, "notification", "ntf"),
+    type,
+    title,
+    message,
+    recipient,
+    recipientRole: recipientRole || "",
+    targetType,
+    targetId,
+    isRead: false,
+    createdAt: new Date().toISOString()
+  };
+  store.notifications.unshift(notification);
+  const today = new Date().toISOString().slice(0, 10);
+  let delegates;
+  if (recipient) {
+    delegates = findActiveDelegates(store, recipient, recipientRole);
+  } else {
+    delegates = store.delegates.filter((d) => d.principalRole === recipientRole && d.startDate <= today && d.endDate >= today);
+  }
+  delegates.forEach((d) => {
+    store.notifications.unshift({
+      id: nextId(store, "notification", "ntf"),
+      type,
+      title: `[代] ${title}`,
+      message: `${message}（代 ${d.principal} 接收）`,
+      recipient: d.agent,
+      recipientRole: "代理",
+      targetType,
+      targetId,
+      isRead: false,
+      delegateFor: d.principal,
+      createdAt: new Date().toISOString()
+    });
+  });
 }
 
 function canCreateOrder(store, request) {
@@ -246,6 +291,101 @@ async function handleApi(req, res, pathname) {
 
   if (req.method === "GET" && pathname === "/api/bootstrap") {
     sendJson(res, 200, bootstrap(store));
+    return;
+  }
+
+  if (req.method === "GET" && pathname === "/api/delegates") {
+    sendJson(res, 200, store.delegates);
+    return;
+  }
+
+  if (req.method === "POST" && pathname === "/api/delegates") {
+    const payload = await readBody(req);
+    const missing = requireFields(payload, ["principal", "principalRole", "agent", "startDate", "endDate"]);
+    if (missing) {
+      sendError(res, 400, missing);
+      return;
+    }
+    const dlg = {
+      id: nextId(store, "delegate", "dlg"),
+      principal: String(payload.principal).trim(),
+      principalRole: String(payload.principalRole).trim(),
+      agent: String(payload.agent).trim(),
+      startDate: String(payload.startDate),
+      endDate: String(payload.endDate),
+      createdAt: new Date().toISOString()
+    };
+    store.delegates.push(dlg);
+    writeStore(store);
+    sendJson(res, 201, dlg);
+    return;
+  }
+
+  const delegateDeleteMatch = pathname.match(/^\/api\/delegates\/([^/]+)$/);
+  if (req.method === "DELETE" && delegateDeleteMatch) {
+    const idx = store.delegates.findIndex((d) => d.id === delegateDeleteMatch[1]);
+    if (idx === -1) {
+      sendError(res, 404, "代理设置不存在");
+      return;
+    }
+    store.delegates.splice(idx, 1);
+    writeStore(store);
+    sendJson(res, 200, { ok: true });
+    return;
+  }
+
+  if (req.method === "GET" && pathname.startsWith("/api/notifications")) {
+    const parsedUrl = new URL(req.url, `http://${req.headers.host}`);
+    const recipient = parsedUrl.searchParams.get("recipient") || "";
+    const type = parsedUrl.searchParams.get("type") || "";
+    let list = store.notifications;
+    if (recipient) {
+      list = list.filter((n) => n.recipient === recipient);
+    }
+    if (type) {
+      list = list.filter((n) => n.type === type);
+    }
+    sendJson(res, 200, list);
+    return;
+  }
+
+  const notifReadMatch = pathname.match(/^\/api\/notifications\/([^/]+)\/read$/);
+  if (req.method === "POST" && notifReadMatch) {
+    const notif = store.notifications.find((n) => n.id === notifReadMatch[1]);
+    if (!notif) {
+      sendError(res, 404, "通知不存在");
+      return;
+    }
+    notif.isRead = true;
+    writeStore(store);
+    sendJson(res, 200, notif);
+    return;
+  }
+
+  if (req.method === "POST" && pathname === "/api/notifications/read-all") {
+    const payload = await readBody(req);
+    const recipient = payload.recipient || "";
+    if (!recipient) {
+      sendError(res, 400, "缺少 recipient");
+      return;
+    }
+    store.notifications.forEach((n) => {
+      if (n.recipient === recipient) {
+        n.isRead = true;
+      }
+    });
+    writeStore(store);
+    sendJson(res, 200, { ok: true });
+    return;
+  }
+
+  if (req.method === "GET" && pathname === "/api/notifications/unread-count") {
+    const parsedUrl = new URL(req.url, `http://${req.headers.host}`);
+    const recipient = parsedUrl.searchParams.get("recipient") || "";
+    const count = recipient
+      ? store.notifications.filter((n) => n.recipient === recipient && !n.isRead).length
+      : 0;
+    sendJson(res, 200, { count });
     return;
   }
 
@@ -349,6 +489,11 @@ async function handleApi(req, res, pathname) {
     store.approvals = store.approvals.filter((approval) => approval.requestId !== request.id);
     const supplier = supplierById(store, quote.supplierId);
     addEvent(store, "request", request.id, `${request.requestNo} 选定 ${supplier.name} 报价，进入审批`);
+    const totalAmount = quoteTotal(request, quote);
+    const requiredRoles = totalAmount >= 5000 ? ["部门负责人", "财务审核"] : ["部门负责人"];
+    requiredRoles.forEach((role) => {
+      createNotification(store, "approval_submit", "待审批通知", `${request.requester} 提交的采购申请 ${request.requestNo}（${request.itemName}）需要您审批`, "", role, "request", request.id);
+    });
     writeStore(store);
     sendJson(res, 200, bootstrap(store));
     return;
@@ -387,8 +532,10 @@ async function handleApi(req, res, pathname) {
       request.status = "rejected";
       request.updatedAt = new Date().toISOString();
       addEvent(store, "request", request.id, `${approval.role} 驳回 ${request.requestNo}`);
+      createNotification(store, "approval_result", "审批结果通知", `您的采购申请 ${request.requestNo}（${request.itemName}）已被 ${approval.role} 驳回`, request.requester, "申请人", "request", request.id);
     } else {
       addEvent(store, "request", request.id, `${approval.role} 通过 ${request.requestNo}`);
+      createNotification(store, "approval_result", "审批结果通知", `您的采购申请 ${request.requestNo}（${request.itemName}）已被 ${approval.role} 通过`, request.requester, "申请人", "request", request.id);
       createOrderIfReady(store, request);
     }
     writeStore(store);
@@ -438,6 +585,7 @@ async function handleApi(req, res, pathname) {
     request.status = order.status;
     request.updatedAt = new Date().toISOString();
     addEvent(store, "order", order.id, `${order.orderNo} 收货 ${quantity} 件`);
+    createNotification(store, "partial_receive", "收货登记通知", `采购单 ${order.orderNo} 已收货 ${quantity} 件，累计 ${order.receivedQuantity}/${order.quantity}`, "", "仓库负责人", "order", order.id);
     writeStore(store);
     sendJson(res, 200, bootstrap(store));
     return;
@@ -472,6 +620,7 @@ async function handleApi(req, res, pathname) {
     request.status = "exception";
     request.updatedAt = new Date().toISOString();
     addEvent(store, "order", order.id, `${order.orderNo} 登记异常：${exception.type}`);
+    createNotification(store, "exception_register", "异常登记通知", `采购单 ${order.orderNo} 登记异常：${exception.type}——${exception.description}`, request.requester, "采购员", "order", order.id);
     writeStore(store);
     sendJson(res, 201, bootstrap(store));
     return;

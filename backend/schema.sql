@@ -104,6 +104,38 @@ CREATE INDEX idx_orders_status ON purchase_orders(status);
 CREATE INDEX idx_receipts_order ON receipts(order_id);
 CREATE INDEX idx_exceptions_order_status ON order_exceptions(order_id, status);
 
+CREATE TABLE notifications (
+  id VARCHAR(32) PRIMARY KEY,
+  type VARCHAR(30) NOT NULL,
+  title VARCHAR(120) NOT NULL,
+  message TEXT NOT NULL,
+  recipient VARCHAR(40) NOT NULL DEFAULT '',
+  recipient_role VARCHAR(40) NOT NULL DEFAULT '',
+  target_type VARCHAR(30) NOT NULL,
+  target_id VARCHAR(32) NOT NULL,
+  is_read BOOLEAN NOT NULL DEFAULT FALSE,
+  delegate_for VARCHAR(40),
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX idx_notifications_recipient ON notifications(recipient);
+CREATE INDEX idx_notifications_role ON notifications(recipient_role);
+CREATE INDEX idx_notifications_type ON notifications(type);
+CREATE INDEX idx_notifications_read ON notifications(is_read);
+
+CREATE TABLE approval_delegates (
+  id VARCHAR(32) PRIMARY KEY,
+  principal VARCHAR(40) NOT NULL,
+  principal_role VARCHAR(40) NOT NULL,
+  agent VARCHAR(40) NOT NULL,
+  start_date DATE NOT NULL,
+  end_date DATE NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX idx_delegates_principal ON approval_delegates(principal, principal_role);
+CREATE INDEX idx_delegates_agent ON approval_delegates(agent);
+
 INSERT INTO suppliers (id, name, contact, phone, category, rating, settlement_cycle) VALUES
 ('sup-001', '华东办公设备有限公司', '周敏', '13800010001', '办公设备', 4.60, '月结'),
 ('sup-002', '青禾低温仓储服务', '林晨', '13800010002', '仓储耗材', 4.40, '半月结'),

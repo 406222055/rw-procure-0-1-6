@@ -1,0 +1,209 @@
+{
+  "departments": [
+    "行政部",
+    "研发中心",
+    "仓储部",
+    "门店运营"
+  ],
+  "suppliers": [
+    {
+      "id": "sup-001",
+      "name": "华东办公设备有限公司",
+      "contact": "周敏",
+      "phone": "13800010001",
+      "category": "办公设备",
+      "rating": 4.6,
+      "settlementCycle": "月结"
+    },
+    {
+      "id": "sup-002",
+      "name": "青禾低温仓储服务",
+      "contact": "林晨",
+      "phone": "13800010002",
+      "category": "仓储耗材",
+      "rating": 4.4,
+      "settlementCycle": "半月结"
+    },
+    {
+      "id": "sup-003",
+      "name": "启明软件服务商",
+      "contact": "赵颖",
+      "phone": "13800010003",
+      "category": "软件服务",
+      "rating": 4.8,
+      "settlementCycle": "季付"
+    }
+  ],
+  "requests": [
+    {
+      "id": "req-001",
+      "requestNo": "PR-20260617-001",
+      "itemName": "门店盘点扫码枪",
+      "category": "办公设备",
+      "department": "门店运营",
+      "requester": "陈璐",
+      "quantity": 8,
+      "budget": 9600,
+      "neededDate": "2026-06-25",
+      "reason": "现有扫码设备老化，月底盘点前需要补齐。",
+      "status": "partially_received",
+      "selectedQuoteId": "quo-002",
+      "orderId": "po-001",
+      "createdAt": "2026-06-17T09:10:00.000Z",
+      "updatedAt": "2026-06-17T04:44:39.092Z"
+    },
+    {
+      "id": "req-002",
+      "requestNo": "PR-20260617-002",
+      "itemName": "冷链周转箱",
+      "category": "仓储耗材",
+      "department": "仓储部",
+      "requester": "宋杰",
+      "quantity": 120,
+      "budget": 18000,
+      "neededDate": "2026-06-29",
+      "reason": "夏季配送量上升，现有周转箱不足。",
+      "status": "pending_approval",
+      "selectedQuoteId": "quo-003",
+      "orderId": null,
+      "createdAt": "2026-06-17T08:30:00.000Z",
+      "updatedAt": "2026-06-17T11:20:00.000Z"
+    },
+    {
+      "id": "req-003",
+      "requestNo": "PR-20260617-003",
+      "itemName": "客服质检录音服务",
+      "category": "软件服务",
+      "department": "行政部",
+      "requester": "吴可",
+      "quantity": 1,
+      "budget": 4200,
+      "neededDate": "2026-07-01",
+      "reason": "售后团队需要抽查回访录音。",
+      "status": "quote_pending",
+      "selectedQuoteId": null,
+      "orderId": null,
+      "createdAt": "2026-06-17T12:00:00.000Z",
+      "updatedAt": "2026-06-17T12:00:00.000Z"
+    }
+  ],
+  "quotes": [
+    {
+      "id": "quo-001",
+      "requestId": "req-001",
+      "supplierId": "sup-001",
+      "unitPrice": 1260,
+      "leadDays": 5,
+      "warranty": "一年质保",
+      "note": "含基础调试",
+      "createdAt": "2026-06-17T09:40:00.000Z"
+    },
+    {
+      "id": "quo-002",
+      "requestId": "req-001",
+      "supplierId": "sup-003",
+      "unitPrice": 1120,
+      "leadDays": 4,
+      "warranty": "两年质保",
+      "note": "可接入现有盘点系统",
+      "createdAt": "2026-06-17T09:55:00.000Z"
+    },
+    {
+      "id": "quo-003",
+      "requestId": "req-002",
+      "supplierId": "sup-002",
+      "unitPrice": 128,
+      "leadDays": 8,
+      "warranty": "破损到货可换",
+      "note": "分两批送达",
+      "createdAt": "2026-06-17T10:30:00.000Z"
+    }
+  ],
+  "approvals": [
+    {
+      "id": "apr-001",
+      "requestId": "req-001",
+      "role": "部门负责人",
+      "approver": "罗宁",
+      "decision": "approved",
+      "note": "门店盘点前必须到货。",
+      "createdAt": "2026-06-17T10:20:00.000Z"
+    },
+    {
+      "id": "apr-002",
+      "requestId": "req-001",
+      "role": "财务审核",
+      "approver": "许扬",
+      "decision": "approved",
+      "note": "低于预算，可采购。",
+      "createdAt": "2026-06-17T10:32:00.000Z"
+    },
+    {
+      "id": "apr-003",
+      "requestId": "req-002",
+      "role": "部门负责人",
+      "approver": "罗宁",
+      "decision": "approved",
+      "note": "同意补充配送耗材。",
+      "createdAt": "2026-06-17T11:20:00.000Z"
+    }
+  ],
+  "orders": [
+    {
+      "id": "po-001",
+      "orderNo": "PO-20260617-001",
+      "requestId": "req-001",
+      "supplierId": "sup-003",
+      "quantity": 8,
+      "unitPrice": 1120,
+      "totalAmount": 8960,
+      "receivedQuantity": 1,
+      "status": "partially_received",
+      "createdAt": "2026-06-17T10:35:00.000Z",
+      "updatedAt": "2026-06-17T04:44:39.092Z"
+    }
+  ],
+  "receipts": [
+    {
+      "id": "rec-001",
+      "orderId": "po-001",
+      "quantity": 1,
+      "inspector": "????",
+      "note": "????",
+      "createdAt": "2026-06-17T04:44:39.092Z"
+    }
+  ],
+  "exceptions": [],
+  "events": [
+    {
+      "id": "evt-003",
+      "targetType": "order",
+      "targetId": "po-001",
+      "message": "PO-20260617-001 收货 1 件",
+      "createdAt": "2026-06-17T04:44:39.092Z"
+    },
+    {
+      "id": "evt-001",
+      "targetType": "request",
+      "targetId": "req-001",
+      "message": "陈璐提交采购申请 PR-20260617-001",
+      "createdAt": "2026-06-17T09:10:00.000Z"
+    },
+    {
+      "id": "evt-002",
+      "targetType": "order",
+      "targetId": "po-001",
+      "message": "采购单 PO-20260617-001 已生成",
+      "createdAt": "2026-06-17T10:35:00.000Z"
+    }
+  ],
+  "counters": {
+    "request": 3,
+    "quote": 3,
+    "approval": 3,
+    "order": 1,
+    "receipt": 1,
+    "exception": 0,
+    "event": 3
+  }
+}

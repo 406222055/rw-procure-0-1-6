@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>采购协同台</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">Procurement Workspace</p>
+        <h1>采购协同台</h1>
+      </div>
+      <button class="icon-btn" id="refreshBtn" title="刷新数据" aria-label="刷新数据">⟳</button>
+    </header>
+
+    <main>
+      <section class="stats" id="stats"></section>
+
+      <section class="workspace">
+        <aside class="panel request-panel">
+          <div class="panel-head">
+            <h2>采购申请</h2>
+            <select id="statusFilter" aria-label="按状态筛选">
+              <option value="all">全部状态</option>
+            </select>
+          </div>
+          <form class="new-request" id="requestForm">
+            <div class="form-grid">
+              <label>
+                <span>物品</span>
+                <input name="itemName" required placeholder="如 会议室投屏设备" />
+              </label>
+              <label>
+                <span>品类</span>
+                <input name="category" required placeholder="如 办公设备" />
+              </label>
+              <label>
+                <span>部门</span>
+                <select name="department" id="departmentSelect" required></select>
+              </label>
+              <label>
+                <span>申请人</span>
+                <input name="requester" required placeholder="姓名" />
+              </label>
+              <label>
+                <span>数量</span>
+                <input name="quantity" type="number" min="1" required />
+              </label>
+              <label>
+                <span>预算</span>
+                <input name="budget" type="number" min="1" required />
+              </label>
+              <label>
+                <span>需用日期</span>
+                <input name="neededDate" type="date" required />
+              </label>
+            </div>
+            <label>
+              <span>采购原因</span>
+              <textarea name="reason" rows="2" required placeholder="说明为什么现在需要采购"></textarea>
+            </label>
+            <button type="submit">提交申请</button>
+          </form>
+          <div class="request-list" id="requestList"></div>
+        </aside>
+
+        <section class="panel detail-panel">
+          <div class="panel-head">
+            <h2>申请详情</h2>
+            <span class="muted" id="selectedHint"></span>
+          </div>
+          <div id="requestDetail" class="detail-empty">请选择一条采购申请</div>
+        </section>
+      </section>
+
+      <section class="bottom-grid">
+        <section class="panel">
+          <div class="panel-head">
+            <h2>采购单收货</h2>
+          </div>
+          <div id="orderList" class="order-list"></div>
+        </section>
+        <section class="panel">
+          <div class="panel-head">
+            <h2>操作记录</h2>
+          </div>
+          <div id="eventList" class="event-list"></div>
+        </section>
+      </section>
+    </main>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <script src="./app.js"></script>
+  </body>
+</html>
